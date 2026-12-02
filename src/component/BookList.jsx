@@ -1,66 +1,114 @@
 import { Component } from 'react'
+import { Container, Row, Col, Form, Button, ButtonGroup } from 'react-bootstrap'
 import fantasy from '../data/fantasy.json'
-import { Container, Row, Col, Card, Button, ButtonGroup } from 'react-bootstrap'
+import SingleBook from './SingleBook'
 
-const euro = new Intl.NumberFormat('it-IT', {
-    style: 'currency',
-    currency: 'EUR',
-});
-
+const initialState = {
+    search: '',
+    maxPrice: '',
+}
 
 class BookList extends Component {
-    state = { order: 'asc', }
+    state = {
+        filters: initialState,
+        order: 'title',
+    }
+
+    handleChange = (e) => {
+        const { name, value } = e.target
+        this.setState((prevState) => ({
+            filters: {
+                ...prevState.filters,
+                [name]: value,
+            },
+        }))
+    }
 
     render() {
-        const priceOrder = fantasy.toSorted((a, b) =>
-            this.state.order === 'title'
-                 ? a.title < b.title ? -1 : a.title > b.title ? 1 : 0
-                    : this.state.order === 'asc'
-                        ? a.price - b.price
-                        : b.price - a.price)
+        const { filters, order } = this.state
 
+        const libri = fantasy
+            .filter((libro) =>
+                libro.title.toLowerCase().includes(filters.search.trim().toLowerCase()),
+            )
+            .filter((libro) =>
+                filters.maxPrice === '' || libro.price <= Number(filters.maxPrice),
+            )
+            .toSorted((a, b) =>
+                order === 'title'
+                    ? a.title < b.title ? -1 : a.title > b.title ? 1 : 0
+                    : order === 'asc'
+                        ? a.price - b.price
+                        : b.price - a.price,
+            )
 
         return (
             <Container className='mt-4'>
-                <ButtonGroup className='mb-3'>
+                <Row className='g-2 mb-3'>
+                    <Col xs={12} md={8}>
+                        <Form.Group controlId='search'>
+                            <Form.Label>Cerca un libro</Form.Label>
+                            <Form.Control
+                                type='text'
+                                name='search'
+                                placeholder='Titolo...'
+                                value={filters.search}
+                                onChange={this.handleChange}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col xs={12} md={4}>
+                        <Form.Group controlId='maxPrice'>
+                            <Form.Label>Prezzo massimo</Form.Label>
+                            <Form.Select
+                                name='maxPrice'
+                                value={filters.maxPrice}
+                                onChange={this.handleChange}
+                            >
+                                <option value=''>Tutti</option>
+                                {[5, 10, 15, 20].map((n) => (
+                                    <option key={n} value={n}>
+                                        Fino a {n} €
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        </Form.Group>
+                    </Col>
+                </Row>
 
-                <Button
-						variant={
-							this.state.order === 'title' ? 'dark' : 'outline-dark'
-						}
-						onClick={() => this.setState({ order: 'title' })}
-					>
-						Titolo
-					</Button>
+                <ButtonGroup className='mb-3'>
                     <Button
-                        variant={this.state.order === 'asc' ? 'dark' : 'outline-dark'}
+                        variant={order === 'title' ? 'dark' : 'outline-dark'}
+                        onClick={() => this.setState({ order: 'title' })}
+                    >
+                        Titolo
+                    </Button>
+                    <Button
+                        variant={order === 'asc' ? 'dark' : 'outline-dark'}
                         onClick={() => this.setState({ order: 'asc' })}
                     >
-                        Prezzo crescente
+                        Prezzo ↑
                     </Button>
                     <Button
-                        variant={this.state.order === 'desc' ? 'dark' : 'outline-dark'}
+                        variant={order === 'desc' ? 'dark' : 'outline-dark'}
                         onClick={() => this.setState({ order: 'desc' })}
                     >
-                        Prezzo decrescente
+                        Prezzo ↓
                     </Button>
                 </ButtonGroup>
+
+                <p className='text-body-secondary'>{libri.length} libri trovati</p>
+
                 <Row className='g-3'>
-                    {priceOrder.map((libro) => (
-                        <Col s={12} md={6} lg={4} xl={3} key={libro.asin}>
-                            <Card className='h-100'>
-                                <Card.Img variant='top' src={libro.img} alt={libro.title} />
-                                <Card.Body>
-                                    <Card.Title>{libro.title}</Card.Title>
-                                    <Card.Text>{euro.format(libro.price)}</Card.Text>
-                                </Card.Body>
-                            </Card>
+                    {libri.map((libro) => (
+                        <Col xs={12} md={6} lg={3} key={libro.asin}>
+                            <SingleBook libro={libro} />
                         </Col>
                     ))}
                 </Row>
             </Container>
         )
     }
-} 
+}
 
 export default BookList
